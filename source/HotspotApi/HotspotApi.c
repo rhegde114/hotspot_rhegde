@@ -198,8 +198,10 @@ void firewall_restart() {
 
 static int hotspot_sysevent_disable_param(){
 
-    sysevent_get(gSyseventfd, gSysevent_token, "hotspot_1-status", 
-                                                 NULL, 0);
+    if(0 != sysevent_get(gSyseventfd, gSysevent_token, "hotspot_1-status", NULL, 0))
+    {
+	    return 1;
+    }
     return 0;
 }
 
@@ -628,7 +630,7 @@ int hotspot_sysevent_enable_param()
 
 
 static void addBrideAndVlan(int vlanIndex, int wan_vlan){
-     char   cmdBuf[1024];
+     char   cmdBuf[1024] = {0};
      int    offset = 0;
      #ifdef CORE_NET_LIB
          libnet_status status = CNL_STATUS_SUCCESS;
@@ -830,7 +832,9 @@ static void addBrideAndVlan(int vlanIndex, int wan_vlan){
 
      CcspTraceInfo(("HOTSPOT_LIB : Buffer 2 gre add = %s %d\n", cmdBuf, offset));
 
-     sys_execute_cmd(cmdBuf);
+     if (offset > 0) {
+         sys_execute_cmd(cmdBuf);
+     }
 
      if(vlanIndex == VLAN_INDEX_1){
          t2_event_d("XWIFI_VLANID_6_split", wan_vlan);
@@ -1212,7 +1216,10 @@ pErr setHotspot(void* const network){
      else{
          CcspTraceInfo(("HOTSPOT_LIB : Gre is not enabled. Deleting tunnel info \n"));
          deleteVaps();
-         hotspot_sysevent_disable_param();
+         if(hotspot_sysevent_disable_param())
+	 {
+		 CcspTraceInfo(("HOTSPOT_LIB : sysevent_get failed for hotspot_1-status \n"));
+	 }
          memset(vlanIdList, '\0', sizeof(vlanIdList));
          memset(gPriEndptIP, '\0', sizeof(gPriEndptIP));
          memset(gSecEndptIP, '\0', sizeof(gSecEndptIP));
